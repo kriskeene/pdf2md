@@ -56,6 +56,13 @@ class TestFilename:
         result = sanitize_filename("a___b___c")
         assert result == "a_b_c"
 
+    def test_whitespace_replaced_with_hyphens(self) -> None:
+        assert sanitize_filename("AI Content Automation") == "AI-Content-Automation"
+        assert sanitize_filename("hello  world") == "hello-world"
+        # \t is a control char (caught by unsafe regex → underscore), not a space
+        assert sanitize_filename("tab\there") == "tab_here"
+        assert sanitize_filename("multi   space   file") == "multi-space-file"
+
 
 class TestMakeStem:
     """Test PDF stem derivation."""

@@ -44,8 +44,17 @@ def sanitize_filename(name: str) -> str:
     # Strip leading/trailing dots and spaces (problematic on many FSes)
     name = name.strip(". ")
 
+    # Replace whitespace with hyphens (spaces are problematic on Linux/BSD)
+    name = re.sub(r"\s+", "-", name)
+
     # Collapse runs of underscores
     name = re.sub(r"_+", "_", name)
+
+    # Collapse runs of hyphens
+    name = re.sub(r"-+", "-", name)
+
+    # Strip leading/trailing hyphens and underscores left over from prior steps
+    name = name.strip("-_")
 
     # Fallback for empty result
     if not name:
