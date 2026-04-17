@@ -9,15 +9,15 @@ This module defines the full command surface for pdf2md:
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 from pathlib import Path
 
 from pdf2md import __version__
 from pdf2md.config import load_config
 from pdf2md.errors import FatalError, OutputNotWritableError
-from pdf2md.pipeline import run
+from pdf2md.pipeline import PlannedFile, build_plan, run
 from pdf2md.progress import report_progress
-from pdf2md.sanitize import make_stem
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -169,33 +169,47 @@ def _validate_output(path: Path) -> None:
             raise OutputNotWritableError(f"Cannot create output directory: {path} — {exc}") from exc
 
 
-def _print_dry_run(source: Path, output: Path, recursive: bool) -> None:
+def _configure_logging(*, log_level: str, verbose: bool, quiet: bool) -> None:
+    """Configure runtime logging, including noisy third-party loggers."""
+    level_map = {
+        "debug": logging.DEBUG,
+        "info": logging.INFO,
+        "warning": logging.WARNING,
+        "error": logging.ERROR,
+    }
+
+    if quiet:
+        level = logging.ERROR
+    elif verbose:
+        level = logging.DEBUG
+    else:
+        level = level_map.get(log_level, logging.INFO)
+
+    logging.basicConfig(level=level, format="%(message)s", force=True)
+
+    # Keep third-party parser noise out of normal runs.
+    third_party_level = logging.DEBUG if level <= logging.DEBUG else logging.ERROR
+    logging.getLogger("pypdf").setLevel(third_party_level)
+    logging.getLogger("PIL").setLevel(third_party_level)
+
+
+def _print_dry_run(source: Path, output: Path, plan: list[PlannedFile]) -> None:
     """Print dry-run output showing what would be processed."""
     print(f"pdf2md {__version__} (dry run)")
 
     if source.is_file():
-        pdfs = [source]
         print(f"Would process 1 PDF: {source}")
     else:
-        if recursive:
-            candidates = source.rglob("*")
-        else:
-            candidates = source.iterdir()
-        pdfs = sorted(
-            [p for p in candidates if p.is_file() and p.suffix.lower() == ".pdf"],
-            key=lambda p: str(p).lower(),
-        )
-        print(f"Would process {len(pdfs)} PDF(s) from {source}")
+        print(f"Would process {len(plan)} PDF(s) from {source}")
 
     print(f"Output would go to: {output.resolve()}")
     print()
 
-    if not pdfs:
+    if not plan:
         print("  (no PDF files found)")
     else:
-        for pdf in pdfs:
-            stem = make_stem(pdf.name)
-            print(f"  {pdf.name:<40} → {stem}.md")
+        for planned in plan:
+            print(f"  {planned.source.name:<40} → {planned.output.name}")
 
     print()
     print("No files written.")
@@ -244,6 +258,7 @@ def main(argv: list[str] | None = None) -> int:
         # Build config (TOML + CLI merge)
         cli_dict = {k: v for k, v in vars(args).items() if k != "subcommand"}
         cfg = load_config(cli_dict)
+        _configure_logging(log_level=cfg.log_level, verbose=cfg.verbose, quiet=cfg.quiet)
 
         # Validate inputs
         _validate_source(cfg.source_pdf)
@@ -251,7 +266,7 @@ def main(argv: list[str] | None = None) -> int:
 
         # Dry-run mode
         if cfg.dry_run:
-            _print_dry_run(cfg.source_pdf, cfg.output_path, cfg.recursive)
+            _print_dry_run(cfg.source_pdf, cfg.output_path, build_plan(cfg))
             return 0
 
         # Pipeline execution
@@ -296,6 +311,9 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     except FatalError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except ImportError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:

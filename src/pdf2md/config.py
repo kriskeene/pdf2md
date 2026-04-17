@@ -110,6 +110,11 @@ class Config:
 
 def _validate(cfg: Config) -> None:
     """Raise ConfigError on invalid values."""
+    if cfg.parser_backend not in ("pypdf", "docling"):
+        raise ConfigError(
+            f"Invalid parser backend: {cfg.parser_backend!r} "
+            "(expected 'pypdf' or 'docling')"
+        )
     if cfg.link_style not in ("wiki", "markdown"):
         raise ConfigError(f"Invalid link_style: {cfg.link_style!r} (expected 'wiki' or 'markdown')")
     if cfg.ocr not in ("auto", "always", "never"):

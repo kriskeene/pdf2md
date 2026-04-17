@@ -134,6 +134,22 @@ class TestDryRun:
         out = capsys.readouterr().out
         assert "no PDF files found" in out.lower() or "0 PDF" in out
 
+    def test_dry_run_disambiguates_colliding_names(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        (tmp_path / "a").mkdir()
+        (tmp_path / "b").mkdir()
+        (tmp_path / "a" / "report.pdf").write_bytes(b"%PDF-1.4\nminimal")
+        (tmp_path / "b" / "report.pdf").write_bytes(b"%PDF-1.4\nminimal")
+
+        code = main(["--source-pdf", str(tmp_path), "--recursive", "--dry-run"])
+        assert code == 0
+        out_lines = capsys.readouterr().out.splitlines()
+        mapped = [line for line in out_lines if "report.pdf" in line and "→" in line]
+        assert len(mapped) == 2
+        outputs = {line.split("→", 1)[1].strip() for line in mapped}
+        assert len(outputs) == 2
+
 
 class TestOutputValidation:
     """Test output path validation."""
@@ -144,7 +160,7 @@ class TestOutputValidation:
         out_dir = tmp_path / "new_output"
         assert not out_dir.exists()
         code = main(["--source-pdf", str(sample_pdf), "--output-path", str(out_dir)])
-        # Should succeed (pipeline stub), and dir should be created
+        # Should succeed and create the destination directory.
         assert code == 0
         assert out_dir.is_dir()
 
@@ -157,3 +173,14 @@ class TestOutputValidation:
         assert code == 2
         err = capsys.readouterr().err
         assert "not a directory" in err.lower()
+
+    def test_invalid_parser_backend_from_config(
+        self, sample_pdf: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        cfg = tmp_path / "bad.toml"
+        cfg.write_text('[parser]\nbackend = "bogus"\n')
+
+        code = main(["--source-pdf", str(sample_pdf), "--config", str(cfg)])
+        assert code == 2
+        err = capsys.readouterr().err
+        assert "parser backend" in err.lower()

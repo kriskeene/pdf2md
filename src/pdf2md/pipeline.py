@@ -45,6 +45,14 @@ class RunResult:
     skipped: int = 0
 
 
+@dataclass(frozen=True)
+class PlannedFile:
+    """Planned source->output mapping for one PDF."""
+
+    source: Path
+    output: Path
+
+
 def _collect_pdfs(source: Path, recursive: bool) -> list[Path]:
     """Collect PDF files from a single file or directory source."""
     if source.is_file():
@@ -87,6 +95,19 @@ def _make_stem_map(pdfs: list[Path]) -> dict[Path, str]:
         resolved[pdf] = candidate
 
     return resolved
+
+
+def build_plan(config: "Config") -> list[PlannedFile]:
+    """Build a deterministic file conversion plan for the current config."""
+    pdfs = _collect_pdfs(config.source_pdf, config.recursive)
+    stem_map = _make_stem_map(pdfs)
+    return [
+        PlannedFile(
+            source=pdf_path,
+            output=config.output_path / f"{stem_map[pdf_path]}.md",
+        )
+        for pdf_path in pdfs
+    ]
 
 
 def _parser_config(config: "Config") -> dict[str, object]:
@@ -171,18 +192,18 @@ def _process_file(
 
 def run(config: "Config") -> RunResult:
     """Execute the pipeline for all input PDFs."""
-    pdfs = _collect_pdfs(config.source_pdf, config.recursive)
-    stem_map = _make_stem_map(pdfs)
+    plan = build_plan(config)
     parse_fn = get_parser(config.parser_backend)
 
     # Compute created_date once for the entire run (determinism contract)
     created_date = datetime.now(timezone.utc).date().isoformat()
 
-    run_result = RunResult(files=[], total=len(pdfs))
-    for pdf_path in pdfs:
-        out_path = config.output_path / f"{stem_map[pdf_path]}.md"
+    run_result = RunResult(files=[], total=len(plan))
+    for planned in plan:
+        pdf_path = planned.source
+        out_path = planned.output
         run_result.files.append(
-            _process_file(pdf_path, out_path, stem_map[pdf_path], config, parse_fn, created_date)
+            _process_file(pdf_path, out_path, out_path.stem, config, parse_fn, created_date)
         )
 
     _finalize_counts(run_result)

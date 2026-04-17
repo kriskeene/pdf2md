@@ -105,6 +105,10 @@ class TestConfigValidation:
         with pytest.raises(ConfigError, match="image"):
             Config(source_pdf=tmp_path / "t.pdf", images_format="bmp")
 
+    def test_invalid_parser_backend(self, tmp_path: Path) -> None:
+        with pytest.raises(ConfigError, match="parser backend"):
+            Config(source_pdf=tmp_path / "t.pdf", parser_backend="broken")
+
     def test_invalid_timeout(self, tmp_path: Path) -> None:
         with pytest.raises(ConfigError, match="Timeout"):
             Config(source_pdf=tmp_path / "t.pdf", timeout=0)

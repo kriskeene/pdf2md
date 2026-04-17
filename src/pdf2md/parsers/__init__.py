@@ -7,6 +7,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from pdf2md.errors import ConfigError
+
 if TYPE_CHECKING:
     from pdf2md.parsers.base import ParseFn
 
@@ -27,9 +29,11 @@ def get_parser(backend: str = "pypdf") -> "ParseFn":
             from pdf2md.parsers.docling_backend import parse  # type: ignore[import-not-found]
             return parse
         except ImportError:
-            raise ImportError(
+            raise ConfigError(
                 "Docling backend requested but not installed. "
                 "Install with: pip install pdf2md[docling]"
             )
 
-    raise ValueError(f"Unknown parser backend: {backend!r}. Supported: 'pypdf', 'docling'")
+    raise ConfigError(
+        f"Unknown parser backend: {backend!r}. Supported: 'pypdf', 'docling'"
+    )

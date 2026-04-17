@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from pdf2md.config import Config
 
 log = logging.getLogger(__name__)
+_QPDF_MISSING_LOGGED = False
 
 
 @dataclass
@@ -92,14 +93,17 @@ def _repair_with_qpdf(path: Path) -> PreprocessResult:
 def _qpdf_check(path: Path) -> bool:
     """Return True if qpdf validates the PDF structure, False on problems.
 
-    If qpdf is not installed, logs a warning and returns True (optimistic).
+    If qpdf is not installed, logs once at debug and returns True (optimistic).
     """
+    global _QPDF_MISSING_LOGGED
     qpdf = shutil.which("qpdf")
     if qpdf is None:
-        log.warning(
-            "qpdf not found — skipping structural validation. "
-            "Install qpdf for PDF repair support."
-        )
+        if not _QPDF_MISSING_LOGGED:
+            log.debug(
+                "qpdf not found — skipping structural validation. "
+                "Install qpdf for PDF repair support."
+            )
+            _QPDF_MISSING_LOGGED = True
         return True
     proc = subprocess.run(
         [qpdf, "--check", str(path)],
