@@ -1,0 +1,50 @@
+# pdf2md configuration
+# Copy to config.toml and customize. CLI flags override these values.
+# Discovery order: --config flag > ./config.toml > ~/.config/pdf2md/config.toml > defaults
+
+[output]
+# Default output directory. "." means current working directory.
+default_path = "."
+# Link style for images: "wiki" for ![[...]] or "markdown" for ![](...)
+link_style = "wiki"
+# Overwrite existing .md files without prompting
+overwrite = false
+
+[frontmatter]
+# Generate YAML frontmatter in output files
+enabled = true
+# Fields to include in frontmatter
+fields = ["title", "source", "created", "tags"]
+# Default tags applied to all generated notes
+default_tags = ["pdf-import"]
+# Pass through additional PDF metadata fields (author, producer, etc.)
+# Disabled by default for privacy — PDF metadata may contain sensitive info.
+include_pdf_metadata = false
+
+[parser]
+# Parser backend: "docling" (only option in v1)
+backend = "docling"
+# OCR mode: "auto" (detect scanned pages), "always", "never"
+ocr = "auto"
+# Per-file processing timeout in seconds
+timeout = 300
+# Skip files larger than this (in MB)
+max_file_size_mb = 500
+
+[images]
+# Extract images from PDFs
+extract = true
+# Image output format: "png" or "jpg"
+format = "png"
+# Suffix for per-note asset directories
+assets_suffix = "_assets"
+
+[cleanup]
+# Cleanup mode: "conservative" (default) or "aggressive"
+# Conservative: minimal whitespace cleanup, preserves original structure
+# Aggressive: normalizes headings, fixes lists, reformats tables
+mode = "conservative"
+
+[logging]
+# Log level: "debug", "info", "warning", "error"
+level = "info"
