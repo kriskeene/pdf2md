@@ -39,7 +39,7 @@ _DEFAULTS: dict[str, Any] = {
         "include_pdf_metadata": False,
     },
     "parser": {
-        "backend": "docling",
+        "backend": "pypdf",
         "ocr": "auto",
         "timeout": 300,
         "max_file_size_mb": 500,
@@ -81,7 +81,7 @@ class Config:
     frontmatter_include_pdf_metadata: bool = False
 
     # Parser
-    parser_backend: str = "docling"
+    parser_backend: str = "pypdf"
     ocr: str = "auto"
     timeout: int = 300
     max_file_size_mb: int = 500

@@ -11,13 +11,25 @@ if TYPE_CHECKING:
     from pdf2md.parsers.base import ParseFn
 
 
-def get_parser(backend: str = "docling") -> "ParseFn":
+def get_parser(backend: str = "pypdf") -> "ParseFn":
     """Return the parse function for the named backend.
 
-    Only 'docling' is supported in v1.
+    Supported backends:
+        - 'pypdf' (default): born-digital text PDFs via pypdf
+        - 'docling': advanced extraction (future — requires docling extras)
     """
-    if backend == "docling":
-        from pdf2md.parsers.docling_backend import parse
+    if backend == "pypdf":
+        from pdf2md.parsers.pypdf_backend import parse
         return parse
 
-    raise ValueError(f"Unknown parser backend: {backend!r}. Supported: 'docling'")
+    if backend == "docling":
+        try:
+            from pdf2md.parsers.docling_backend import parse  # type: ignore[import-not-found]
+            return parse
+        except ImportError:
+            raise ImportError(
+                "Docling backend requested but not installed. "
+                "Install with: pip install pdf2md[docling]"
+            )
+
+    raise ValueError(f"Unknown parser backend: {backend!r}. Supported: 'pypdf', 'docling'")

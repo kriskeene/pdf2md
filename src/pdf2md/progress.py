@@ -1,7 +1,4 @@
-"""Progress reporting for batch mode.
-
-Stub for Phase 1. Implementation in Phase 5.
-"""
+"""Progress reporting line formatting for batch mode."""
 
 from __future__ import annotations
 
@@ -15,6 +12,7 @@ def report_progress(
     output_name: str,
     elapsed: float,
     success: bool,
+    skipped: bool = False,
     reason: str = "",
 ) -> str:
     """Format a single-file progress line.
@@ -28,5 +26,6 @@ def report_progress(
     if success:
         line += f" → {output_name} ({elapsed:.1f}s)"
     else:
-        line += f" — skipped: {reason}"
+        state = "skipped" if skipped else "failed"
+        line += f" — {state}: {reason}"
     return line

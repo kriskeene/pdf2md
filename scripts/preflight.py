@@ -5,6 +5,7 @@ Validates:
     - Python version >= 3.11
     - qpdf availability
     - pdf2md importable
+    - pypdf availability
     - Docling availability (optional)
 """
 
@@ -51,6 +52,17 @@ def main() -> int:
         all_ok &= _check("pdf2md importable", True, f"v{pdf2md.__version__}")
     except ImportError as e:
         all_ok &= _check("pdf2md importable", False, str(e))
+
+    # pypdf (recommended default backend)
+    try:
+        import pypdf  # noqa: F401
+        all_ok &= _check("pypdf available", True, "(recommended)")
+    except ImportError:
+        all_ok &= _check(
+            "pypdf available",
+            False,
+            "not installed (install with: pip install pypdf)",
+        )
 
     # Docling (optional)
     try:

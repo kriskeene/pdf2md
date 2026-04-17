@@ -15,6 +15,9 @@ from pathlib import Path
 from pdf2md import __version__
 from pdf2md.config import load_config
 from pdf2md.errors import FatalError, OutputNotWritableError
+from pdf2md.pipeline import run
+from pdf2md.progress import report_progress
+from pdf2md.sanitize import make_stem
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -175,9 +178,13 @@ def _print_dry_run(source: Path, output: Path, recursive: bool) -> None:
         print(f"Would process 1 PDF: {source}")
     else:
         if recursive:
-            pdfs = sorted(source.rglob("*.pdf"))
+            candidates = source.rglob("*")
         else:
-            pdfs = sorted(source.glob("*.pdf"))
+            candidates = source.iterdir()
+        pdfs = sorted(
+            [p for p in candidates if p.is_file() and p.suffix.lower() == ".pdf"],
+            key=lambda p: str(p).lower(),
+        )
         print(f"Would process {len(pdfs)} PDF(s) from {source}")
 
     print(f"Output would go to: {output.resolve()}")
@@ -187,11 +194,20 @@ def _print_dry_run(source: Path, output: Path, recursive: bool) -> None:
         print("  (no PDF files found)")
     else:
         for pdf in pdfs:
-            stem = pdf.stem
+            stem = make_stem(pdf.name)
             print(f"  {pdf.name:<40} → {stem}.md")
 
     print()
     print("No files written.")
+
+
+def _print_run_summary(total: int, succeeded: int, skipped: int, failed: int) -> None:
+    """Print a concise conversion summary."""
+    print()
+    print(f"Processed: {total} PDF(s)")
+    print(f"  Succeeded: {succeeded}")
+    print(f"  Skipped:   {skipped}")
+    print(f"  Failed:    {failed}")
 
 
 def _entry_point() -> None:
@@ -213,7 +229,11 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.subcommand == "setup":
-        print("pdf2md setup — model download not yet implemented (Phase 7)")
+        print(
+            "pdf2md setup — pypdf is installed by default.\n"
+            "For advanced extraction (OCR, tables), install docling:\n"
+            "  pip install pdf2md[docling]"
+        )
         return 0
 
     # ── Main conversion path ────────────────────────────────────────────
@@ -234,12 +254,45 @@ def main(argv: list[str] | None = None) -> int:
             _print_dry_run(cfg.source_pdf, cfg.output_path, cfg.recursive)
             return 0
 
-        # Pipeline execution (stub — Phase 2)
-        print(f"pdf2md {__version__}")
-        print(f"Source: {cfg.source_pdf}")
-        print(f"Output: {cfg.output_path.resolve()}")
-        print()
-        print("Pipeline not yet implemented (Phase 2).")
+        # Pipeline execution
+        run_result = run(cfg)
+
+        if not cfg.quiet:
+            print(f"pdf2md {__version__}")
+            print(f"Source: {cfg.source_pdf}")
+            print(f"Output: {cfg.output_path.resolve()}")
+
+            if cfg.verbose:
+                print()
+                for index, file_result in enumerate(run_result.files, start=1):
+                    output_name = file_result.output.name if file_result.output else "-"
+                    reason = file_result.reason or "failed"
+                    print(
+                        report_progress(
+                            index=index,
+                            total=run_result.total,
+                            pdf_name=file_result.source.name,
+                            output_name=output_name,
+                            elapsed=file_result.elapsed_sec,
+                            success=file_result.success,
+                            skipped=file_result.skipped,
+                            reason=reason,
+                        )
+                    )
+
+            _print_run_summary(
+                total=run_result.total,
+                succeeded=run_result.succeeded,
+                skipped=run_result.skipped,
+                failed=run_result.failed,
+            )
+
+            if cfg.manifest:
+                manifest_path = cfg.output_path / "manifest.json"
+                print(f"Manifest: {manifest_path}")
+
+        if run_result.failed > 0:
+            return 1
         return 0
 
     except FatalError as exc:

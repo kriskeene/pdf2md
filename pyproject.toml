@@ -25,6 +25,7 @@ classifiers = [
 ]
 dependencies = [
     "tomli>=2.0;python_version<'3.11'",
+    "pypdf>=4.2",
 ]
 
 [project.optional-dependencies]
