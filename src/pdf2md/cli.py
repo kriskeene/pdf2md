@@ -188,9 +188,11 @@ def _configure_logging(*, log_level: str, verbose: bool, quiet: bool) -> None:
     logging.basicConfig(level=level, format="%(message)s", force=True)
 
     # Keep third-party parser noise out of normal runs.
-    third_party_level = logging.DEBUG if level <= logging.DEBUG else logging.ERROR
-    logging.getLogger("pypdf").setLevel(third_party_level)
-    logging.getLogger("PIL").setLevel(third_party_level)
+    # Even in --verbose mode, suppress third-party debug spam — users want
+    # *our* debug output, not PIL/pypdf internals.
+    logging.getLogger("pypdf").setLevel(logging.ERROR)
+    logging.getLogger("PIL").setLevel(logging.ERROR)
+    logging.getLogger("PIL.PngImagePlugin").setLevel(logging.ERROR)
 
 
 def _print_dry_run(source: Path, output: Path, plan: list[PlannedFile]) -> None:
