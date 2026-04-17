@@ -56,6 +56,9 @@ def sanitize_filename(name: str) -> str:
     # Strip leading/trailing hyphens and underscores left over from prior steps
     name = name.strip("-_")
 
+    # Lowercase for consistent, filesystem-safe output
+    name = name.lower()
+
     # Fallback for empty result
     if not name:
         name = "_unnamed"

@@ -57,7 +57,7 @@ class TestFilename:
         assert result == "a_b_c"
 
     def test_whitespace_replaced_with_hyphens(self) -> None:
-        assert sanitize_filename("AI Content Automation") == "AI-Content-Automation"
+        assert sanitize_filename("AI Content Automation") == "ai-content-automation"
         assert sanitize_filename("hello  world") == "hello-world"
         # \t is a control char (caught by unsafe regex → underscore), not a space
         assert sanitize_filename("tab\there") == "tab_here"
@@ -71,7 +71,7 @@ class TestMakeStem:
         assert make_stem("report.pdf") == "report"
 
     def test_case_insensitive_extension(self) -> None:
-        assert make_stem("REPORT.PDF") == "REPORT"
+        assert make_stem("REPORT.PDF") == "report"
 
     def test_sanitizes_stem(self) -> None:
         result = make_stem("../../evil.pdf")
