@@ -1,0 +1,20 @@
+# pdf2md docker-compose configuration
+#
+# Usage:
+#   docker compose run --rm pdf2md --source-pdf /input/doc.pdf --output-path /output
+#
+# For untrusted PDFs, network_mode: none is already set.
+
+services:
+  pdf2md:
+    build: .
+    network_mode: none
+    read_only: true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:noexec,nosuid,size=512m
+    volumes:
+      - ./input:/input:ro
+      - ./output:/output
+    user: "1000:1000"
